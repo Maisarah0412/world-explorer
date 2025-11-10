@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>My Itineraries - World Explorer</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>
+      <img src="images/earth.png" alt="Earth Logo" class="logo"> World Explorer
+    </h1>
+    <nav>
+      <a href="index.html">Search</a>
+      <a href="itinerary.html">My Itineraries</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <h2>Personalized Itinerary</h2>
+
+    <table id="itineraryTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Flag</th>
+          <th>Country</th>
+          <th>Capital</th>
+          <th>Region</th>
+          <th>Population</th>
+          <th>Area (km²)</th>
+          <th>Notes</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="itBody"></tbody>
+    </table>
+
+    <button id="clearAllBtn">Clear All</button>
+  </div>
+
+  <!-- edit modal container (created/used by JS) -->
+  <div id="editModalContainer"></div>
+
+  <script src="js/crud.js"></script>
+  <script>
+    const tbody = document.getElementById("itBody");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+    const editModalContainer = document.getElementById("editModalContainer");
+
+    // render table
+    function renderTable() {
+      const list = getItineraries();
+      tbody.innerHTML = "";
+
+      if (!list || list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9">No itineraries saved yet.</td></tr>`;
+        return;
+      }
+
+      list.forEach((item, index) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${index + 1}</td>
+          <td>${item.flag ? `<img src="${item.flag}" width="40" height="25" alt="Flag">` : ""}</td>
+          <td title="${item.name}">${item.name}</td>
+          <td>${item.capital}</td>
+          <td>${item.region}</td>
+          <td>${(item.population || 0).toLocaleString()}</td>
+          <td>${(item.area || 0).toLocaleString()}</td>
+          <td>${item.note ? item.note : "-"}</td>
+          <td>
+            <button class="action edit" onclick="openEditModal(${index})">Edit</button>
+            <button class="action del" onclick="deleteItem(${index})">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Delete
+    window.deleteItem = function(index) {
+      if (confirm("Remove this itinerary?")) {
+        deleteItinerary(index);
+        renderTable();
+      }
+    };
+
+    // Clear all
+    clearAllBtn.addEventListener("click", () => {
+      if (confirm("Clear all itineraries?")) {
+        clearItineraries();
+        renderTable();
+      }
+    });
+
+    // Edit modal (notes only)
+    window.openEditModal = function(index) {
+      const list = getItineraries();
+      const item = list[index];
+
+      // modal DOM
+      const popup = document.createElement("div");
+      popup.className = "edit-popup";
+      popup.innerHTML = `
+        <div class="popup-content">
+          <h3>Edit Notes - ${item.name}</h3>
+          <label>Notes</label>
+          <textarea id="editNote" rows="4" placeholder="Add personal notes...">${item.note || ""}</textarea>
+          <div class="popup-actions">
+            <button class="cancel">Cancel</button>
+            <button class="save">Save</button>
+          </div>
+        </div>
+      `;
+      editModalContainer.appendChild(popup);
+
+      // handlers
+      popup.querySelector(".cancel").addEventListener("click", () => popup.remove());
+      popup.querySelector(".save").addEventListener("click", () => {
+        const newNote = popup.querySelector("#editNote").value.trim();
+        item.note = newNote;
+        updateItinerary(index, item); // saves via crud.js helper
+        popup.remove();
+        renderTable();
+      });
+    };
+
+    // initial render
+    renderTable();
+  </script>
+</body>
+</html>

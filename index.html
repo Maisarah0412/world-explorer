@@ -1,0 +1,113 @@
+<html>
+<head>
+  <title>World Explorer</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>
+      <img src="images/earth.png" alt="Earth Logo" class="logo"> World Explorer
+    </h1>
+    <nav>
+      <a href="index.html">Search</a>
+      <a href="itinerary.html">My Itineraries</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <h2>Search for a Country</h2>
+
+    <div class="search-bar">
+      <input type="text" id="countryInput" placeholder="Enter country name...">
+      <button id="searchBtn">Search</button>
+    </div>
+
+    <div id="result">
+        <div class="welcome-box" id="welcomeBox" style="text-align: center; margin-top: 30px;">
+        <h1>Welcome to World Explorer!</h1>
+        <p>
+            Discover countries around the globe 🌏.<br>
+            View key information such as population, capital city, languages, time zones, and more.<br>
+            Start by typing a country name above and click <strong>Search</strong>.
+        </p>
+    </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/crud.js"></script>
+  <script>
+    const input = document.getElementById("countryInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const result = document.getElementById("result");
+
+    async function showCountry() {
+      const name = input.value.trim();
+      if (!name) { alert("Please enter a country name."); return; }
+
+      result.innerHTML = "<p>Searching...</p>";
+      const data = await getCountryData(name);
+      if (!data || data.length === 0) {
+        result.innerHTML = "<p>No country found. Try another name.</p>";
+        return;
+      }
+
+      const c = data[0];
+
+      const languages = c.languages ? Object.values(c.languages).join(", ") : "N/A";
+      const timezones = c.timezones ? c.timezones.join(", ") : "N/A";
+      const mapsLink = c.maps && c.maps.googleMaps ? c.maps.googleMaps : (c.maps && (c.maps.openStreetMaps || ""));
+
+      // render
+      result.innerHTML = "";
+      const card = document.createElement("div");
+      card.innerHTML = `
+        <h2>${c.name?.common || "N/A"}</h2>
+        <img id="flag" src="${c.flags?.png || ''}" alt="Flag">
+        <img id="coat" src="${c.coatOfArms?.png || ''}" alt="Coat of Arms">
+        <p><strong>Continent:</strong> ${c.continents ? c.continents.join(", ") : "N/A"}</p>
+        <p><strong>Region:</strong> ${c.region || "N/A"}</p>
+        <p><strong>Subregion:</strong> ${c.subregion || "N/A"}</p>
+        <p><strong>Capital:</strong> ${c.capital ? c.capital[0] : "N/A"}</p>
+        <p><strong>Population:</strong> ${c.population?.toLocaleString() || "N/A"}</p>
+        <p><strong>Area:</strong> ${c.area?.toLocaleString() || "N/A"} km²</p>
+        <p><strong>Languages:</strong> ${languages}</p>
+        <p><strong>Time Zone(s):</strong> ${timezones}</p>
+        <p><strong>Location:</strong> ${c.latlng ? c.latlng.join(", ") : "N/A"}</p>
+        <p><strong>Maps:</strong> ${mapsLink ? `<a href="${mapsLink}" target="_blank">view map</a>` : "N/A"}</p>
+      `;
+
+      // add button
+      const addBtn = document.createElement("button");
+      addBtn.textContent = "Add to Itinerary";
+      addBtn.className = "action";
+      addBtn.addEventListener("click", () => {
+        addItineraryLocal({
+          name: c.name?.common || "N/A",
+          capital: c.capital ? c.capital[0] : "N/A",
+          region: c.region || "N/A",
+          subregion: c.subregion || "N/A",
+          continents: c.continents || [],
+          languages: c.languages || {},
+          timezones: c.timezones || [],
+          flag: c.flags?.png || "",
+          coatOfArms: c.coatOfArms?.png || "",
+          maps: mapsLink || "",
+          latlng: c.latlng || [],
+          population: c.population || 0,
+          area: c.area || 0,
+          note: ""
+        });
+        alert("Country added to itinerary!");
+      });
+
+      card.appendChild(addBtn);
+      result.appendChild(card);
+    }
+
+    // click & enter
+    searchBtn.addEventListener("click", showCountry);
+    input.addEventListener("keypress", (e) => { if (e.key === "Enter") showCountry(); });
+  </script>
+</body>
+</html>
